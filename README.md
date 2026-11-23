@@ -1,5 +1,9 @@
 
 
+<p align="center">
+  <img src="store/assets/bee-mark.webp" alt="Honey Bee" width="120">
+</p>
+
 Verified on the test emulator (Android 15): SQLCipher database opening, the three-tab shell,
 conversation streaming against a local OpenAI-compatible mock (SSE, Markdown, code blocks, stop/retry),
 theme switching, the encrypted credential vault, and the chat-first shop with rich product cards. A
