@@ -1,10 +1,10 @@
 
 
 <p align="center">
-  <img src="store/assets/bee-mark.png" alt="Honey Bee" width="240">
+  <img src="store/assets/bee-mark.png" alt="Honey Bee" width="440">
 </p>
 
-<h3 align="center">Your pocket AI that actually gets things done.</h3>
+<h1 align="center">Honey - Your pocket AI that actually gets things done.</h1>
 
 Verified on the test emulator (Android 15): SQLCipher database opening, the three-tab shell,
 conversation streaming against a local OpenAI-compatible mock (SSE, Markdown, code blocks, stop/retry),
