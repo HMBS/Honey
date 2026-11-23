@@ -126,7 +126,7 @@ ksp {
 // pdfbox-android ships a newer build.
 configurations.all {
     resolutionStrategy {
-        force("org.bouncycastle:bcprov-jdk15to18:1.78.1")
+        force("org.bouncycastle:bcprov-jdk15to18:1.87")
         force("org.bouncycastle:bcprov-jdk18on:1.78.1")
         force("org.bouncycastle:bcpkix-jdk15to18:1.78.1")
         force("org.bouncycastle:bcutil-jdk15to18:1.78.1")
