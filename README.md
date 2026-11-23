@@ -403,10 +403,10 @@ The OAuth flow is implemented with Android Custom Tabs. To enable it, add the fo
 ```properties
 AUTH0_DOMAIN=your-tenant.eu.auth0.com
 AUTH0_CLIENT_ID=your-client-id
-AUTH0_REDIRECT_URI=com.aichat.app.v2://oauth
+AUTH0_REDIRECT_URI=com.leobo.honey://oauth
 ```
 
-Register `com.aichat.app.v2://oauth` as an allowed callback URL in the identity provider. Returned access tokens are written to the encrypted credential store for the active provider. The callback is registered in `AndroidManifest.xml` and handled in `MainActivity`.
+Register `com.leobo.honey://oauth` as an allowed callback URL in the identity provider. Returned access tokens are written to the encrypted credential store for the active provider. The callback is registered in `AndroidManifest.xml` and handled in `MainActivity`.
 
 > The included flow is an integration stub. Before production use, add PKCE, state validation, token refresh, and provider-specific OIDC discovery. Never ship a client secret in the APK.
 

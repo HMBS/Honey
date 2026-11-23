@@ -20,7 +20,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.aichat.app.v2"
+        applicationId = "com.leobo.honey"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -30,7 +30,7 @@ android {
 
         buildConfigField("String", "AUTH0_DOMAIN", "\"${providers.gradleProperty("AUTH0_DOMAIN").orNull ?: ""}\"")
         buildConfigField("String", "AUTH0_CLIENT_ID", "\"${providers.gradleProperty("AUTH0_CLIENT_ID").orNull ?: ""}\"")
-        buildConfigField("String", "AUTH0_REDIRECT_URI", "\"${providers.gradleProperty("AUTH0_REDIRECT_URI").orNull ?: "com.aichat.app.v2://oauth"}\"")
+        buildConfigField("String", "AUTH0_REDIRECT_URI", "\"${providers.gradleProperty("AUTH0_REDIRECT_URI").orNull ?: "com.leobo.honey://oauth"}\"")
         buildConfigField("String", "STRIPE_BACKEND_URL", "\"${providers.gradleProperty("STRIPE_BACKEND_URL").orNull ?: ""}\"")
         buildConfigField("String", "SHOP_MCP_URL", "\"${providers.gradleProperty("SHOP_MCP_URL").orNull ?: ""}\"")
         buildConfigField("String", "SHOP_STOREFRONT_URL", "\"${providers.gradleProperty("SHOP_STOREFRONT_URL").orNull ?: ""}\"")

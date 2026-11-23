@@ -49,7 +49,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="com.aichat.app.v2"
+                    android:scheme="com.leobo.honey"
                     android:host="oauth" />
             </intent-filter>
         </activity>
