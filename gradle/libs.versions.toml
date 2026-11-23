@@ -19,7 +19,7 @@ stripe = "23.24.0"
 coil = "2.7.0"
 lottie = "6.7.1"
 pdfbox = "2.0.27.0"
-web3j = "4.12.3"
+web3j = "6.1.0"
 junit = "4.13.2"
 
 [libraries]
