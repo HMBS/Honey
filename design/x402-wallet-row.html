@@ -1,0 +1,212 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+:root{
+  --canvas:#08090A; --panel:#0F1011; --raised:#222324; --sunken:#050506;
+  --ink:#F7F8F8; --body:#D0D6E0; --muted:#8A8F98; --faint:#62666D;
+  --border:#242526; --border-strong:#2E2F31; --yellow:#F4B62B; --on-yellow:#1C1400;
+  --green:#3DD68C; --red:#F97066;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);
+     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     -webkit-font-smoothing:antialiased;padding:20px}
+.row{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.phone{width:330px;border-radius:26px;background:var(--canvas);border:1px solid var(--border);
+       padding:16px 14px 18px;display:flex;flex-direction:column}
+.caption{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);
+         margin:0 0 8px 2px}
+h1{font-size:26px;font-weight:600;margin:2px 0 0;letter-spacing:-.02em}
+.sub{font-size:12.5px;color:var(--muted);margin:4px 0 0;line-height:1.35}
+.summary{margin-top:14px;background:var(--raised);border-radius:18px;padding:14px}
+.summary .lbl{font-size:11px;color:var(--muted);letter-spacing:.01em}
+.summary .amt{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
+.summary .foot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:10px}
+.tile{width:32px;height:32px;border-radius:10px;background:#1A1B1C;display:flex;align-items:center;
+      justify-content:center;flex:0 0 auto;color:var(--body)}
+.tile svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;
+          stroke-linecap:round;stroke-linejoin:round}
+.sec{font-size:12.5px;font-weight:600;margin:18px 0 9px 2px}
+.panel{background:var(--panel);border-radius:14px;padding:0 12px}
+.item{display:flex;align-items:center;gap:10px;padding:11px 0;min-height:56px}
+.item .txt{flex:1;min-width:0}
+.item .t{font-size:12.5px;font-weight:500;color:var(--ink);display:flex;align-items:center;gap:6px}
+.item .s{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3}
+.hr{height:1px;background:var(--border)}
+.chev{width:14px;height:14px;stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round;flex:0 0 auto}
+.chip{font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
+      padding:2px 6px;border-radius:5px;background:rgba(244,182,43,.14);color:var(--yellow)}
+.chip.off{background:#1A1B1C;color:var(--muted)}
+.chip.on{background:rgba(61,214,140,.13);color:var(--green)}
+.dot{width:6px;height:6px;border-radius:3px;background:var(--green);flex:0 0 auto}
+
+.bar{height:4px;border-radius:2px;background:#26272A;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--yellow);border-radius:2px}
+
+/* sheet */
+.sheet{background:var(--raised);border-radius:22px;padding:18px 16px 16px;margin-top:16px}
+.grab{width:34px;height:4px;border-radius:2px;background:#3A3B3D;margin:0 auto 16px}
+.sheet h2{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:8px}
+.allow{margin-top:16px}
+.allow .k{font-size:11px;color:var(--muted)}
+.allow .v{font-size:28px;font-weight:600;letter-spacing:-.025em;margin-top:2px}
+.allow .v span{font-size:13px;color:var(--faint);font-weight:400;letter-spacing:0}
+.bar2{height:5px;border-radius:3px;background:#2E2F31;margin-top:11px;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--yellow);border-radius:3px}
+.sheet .panel{background:#191A1B;margin-top:14px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;font-size:11.5px}
+.kv .k{color:var(--muted)}
+.kv .v{color:var(--body);font-family:ui-monospace,"SF Mono",monospace;font-size:11px;
+       display:flex;align-items:center;gap:6px}
+.kv .v.sans{font-family:inherit;font-size:11.5px;color:var(--ink)}
+.toggle{width:34px;height:20px;border-radius:10px;background:var(--green);position:relative;flex:0 0 auto}
+.toggle::after{content:"";position:absolute;top:2px;left:16px;width:16px;height:16px;border-radius:8px;background:#0B0B0C}
+.log{display:flex;align-items:center;gap:9px;padding:9px 0}
+.log .txt{flex:1;min-width:0}
+.log .t{font-size:11.5px;color:var(--ink)}
+.log .s{font-size:10px;color:var(--faint);margin-top:1px}
+.log .amt{font-size:11.5px;color:var(--body);font-variant-numeric:tabular-nums}
+.revoke{margin-top:14px;text-align:center;font-size:12px;color:var(--red);padding:10px;
+        border-radius:11px;border:1px solid rgba(249,112,102,.28)}
+
+/* in-chat card */
+.bubble{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:13px}
+.bubble .hd{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.bubble .amt{font-size:22px;font-weight:600;margin-top:10px;letter-spacing:-.02em}
+.bubble .for{font-size:11.5px;color:var(--body);margin-top:2px}
+.bubble .why{font-size:10.5px;color:var(--muted);margin-top:8px;padding:8px 9px;border-radius:9px;background:#141516;line-height:1.35}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;text-align:center;font-size:11.5px;font-weight:600;padding:9px;border-radius:10px}
+.btn.pri{background:var(--yellow);color:var(--on-yellow)}
+.btn.ghost{border:1px solid var(--border-strong);color:var(--body)}
+.receipt{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10.5px;color:var(--muted)}
+.receipt b{color:var(--body);font-weight:500}
+.note{font-size:10.5px;color:var(--faint);line-height:1.45;margin:10px 2px 0}
+</style></head><body>
+<div class="row">
+
+  <!-- 1. Payment methods panel -->
+  <div class="phone">
+    <div class="caption">1 · Wallet / Payment methods</div>
+    <h1>Wallet</h1>
+    <p class="sub">Payment methods, open banking and spending guardrails.</p>
+
+    <div class="summary">
+      <div class="lbl">Available this month</div>
+      <div class="amt">€23.76</div>
+      <div class="foot"><span>€1.24 spent</span><span>limit €25.00</span></div>
+    </div>
+
+    <div class="sec">Payment methods</div>
+    <div class="panel">
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></div>
+        <div class="txt">
+          <div class="t">Visa •••• 4242</div>
+          <div class="s">Leonard Botezatu · expires 12/28</div>
+        </div>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </div>
+      <div class="hr"></div>
+
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10.2h5M9.5 13.8h5"/></svg></div>
+        <div class="txt">
+          <div class="t">X402</div>
+          <div class="s">USDC on Base · €3.00 per task</div>
+        </div>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </div>
+
+      <div class="hr"></div>
+      <div class="item">
+        <div class="tile"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/></svg></div>
+        <div class="txt">
+          <div class="t">Connect a bank account</div>
+          <div class="s">Open Banking sandbox · consent-based access</div>
+        </div>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+    <p class="note">Same chevron row as cards and bank: a third rail, not a new section. The subtitle carries asset, chain and cap.</p>
+  </div>
+
+  <!-- 2. Detail sheet -->
+  <div class="phone">
+    <div class="caption">2 · X402 sheet</div>
+    <h1>Wallet</h1>
+    <p class="sub">Payment methods, open banking and spending guardrails.</p>
+    <div class="summary">
+      <div class="lbl">Available this month</div>
+      <div class="amt">€23.76</div>
+      <div class="foot"><span>€1.24 spent</span><span>limit €25.00</span></div>
+    </div>
+
+    <div class="sheet">
+      <div class="grab"></div>
+      <h2>X402 <span class="chip on">live</span></h2>
+      <div class="sub">HelperBee pays APIs and merchants on your behalf over HTTP 402. No card, no redirect.</div>
+
+      <div class="allow">
+        <div class="k">Allowance used this month</div>
+        <div class="v">€1.24 <span>of €10.00</span></div>
+        <div class="bar2"><i style="width:12.4%"></i></div>
+      </div>
+
+      <div class="panel">
+        <div class="kv"><span class="k">Per-task cap</span><span class="v sans">€3.00</span></div>
+        <div class="hr"></div>
+        <div class="kv"><span class="k">Asset &amp; network</span><span class="v sans">USDC · Base</span></div>
+        <div class="hr"></div>
+        <div class="kv"><span class="k">Wallet</span><span class="v">0x7f3a…9c2e ⧉</span></div>
+        <div class="hr"></div>
+        <div class="kv" style="align-items:center">
+          <span class="k">Pay without asking<br><span style="color:var(--faint);font-size:10px">under €1.00 per request</span></span>
+          <span class="toggle"></span>
+        </div>
+      </div>
+
+      <div class="sec" style="margin:16px 0 6px 2px">Recent agent payments</div>
+      <div class="panel">
+        <div class="log">
+          <span class="dot"></span>
+          <div class="txt"><div class="t">Market data API</div><div class="s">auto · 402 settled · 14:22</div></div>
+          <div class="amt">€0.42</div>
+        </div>
+        <div class="hr"></div>
+        <div class="log">
+          <span class="dot"></span>
+          <div class="txt"><div class="t">SERP scraping</div><div class="s">auto · 402 settled · 13:58</div></div>
+          <div class="amt">€0.82</div>
+        </div>
+      </div>
+
+      <div class="revoke">Revoke allowance</div>
+    </div>
+  </div>
+
+  <!-- 3. In-chat runtime -->
+  <div class="phone">
+    <div class="caption">3 · What the user sees mid-task</div>
+    <h1>Chat</h1>
+    <p class="sub">The settings screen is the rare path. This is the one that matters.</p>
+
+    <div class="sec">Over the cap → ask</div>
+    <div class="bubble">
+      <div class="hd"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:var(--yellow);fill:none;stroke-width:2"><rect x="2" y="6" width="20" height="12" rx="2.5"/></svg> Payment required · x402</div>
+      <div class="amt">€4.50</div>
+      <div class="for">Market data API · 3 calls, 1 seat</div>
+      <div class="why">Above your €3.00 per-task cap. USDC on Base, settles now, no card involved.</div>
+      <div class="btns"><div class="btn pri">Approve once</div><div class="btn ghost">Raise cap</div></div>
+    </div>
+
+    <div class="sec" style="margin-top:20px">Under the cap → just receipt it</div>
+    <div class="bubble">
+      <div class="receipt" style="margin-top:0">
+        <span class="dot"></span><span><b>€0.42</b> paid · Market data API</span><span style="margin-left:auto" class="chip off">auto</span>
+      </div>
+    </div>
+    <p class="note">No approval tap, so the accounting has to be visible instead. Every x402 settle writes a ledger row in Wallet → Recent activity, and the monthly summary counts it like a card spend.</p>
+  </div>
+
+</div>
+</body></html>

@@ -1,0 +1,50 @@
+# --- IDE / OS -------------------------------------------------------------
+*.iml
+.idea/
+.DS_Store
+*.swp
+
+# --- Gradle / Kotlin ------------------------------------------------------
+.gradle/
+.kotlin/
+build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# --- Signing material -----------------------------------------------------
+*.jks
+*.keystore
+keystore.properties
+
+# --- Secrets and private data --------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Release artifacts ----------------------------------------------------
+*.apk
+*.aab
+/dist/
+
+# --- Python tooling -------------------------------------------------------
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# --- Node tooling ---------------------------------------------------------
+node_modules/
+npm-debug.log*
+
+# --- Device captures / dumps ---------------------------------------------
+*.bin
+*.log
