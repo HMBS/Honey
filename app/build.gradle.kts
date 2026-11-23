@@ -28,6 +28,12 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // Keep native symbol tables in a separate zip so Play can symbolicate
+        // crashes and ANRs from the bundled .so files (SQLCipher, graphics-path).
+        ndk {
+            debugSymbolLevel = "SYMBOL_TABLE"
+        }
+
         buildConfigField("String", "AUTH0_DOMAIN", "\"${providers.gradleProperty("AUTH0_DOMAIN").orNull ?: ""}\"")
         buildConfigField("String", "AUTH0_CLIENT_ID", "\"${providers.gradleProperty("AUTH0_CLIENT_ID").orNull ?: ""}\"")
         buildConfigField("String", "AUTH0_REDIRECT_URI", "\"${providers.gradleProperty("AUTH0_REDIRECT_URI").orNull ?: "com.leobo.honey://oauth"}\"")
