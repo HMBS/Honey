@@ -1,7 +1,7 @@
 
 
 <p align="center">
-  <img src="store/assets/bee-mark.png" alt="Honey Bee" width="440">
+  <img src="store/assets/bee-mark.png" alt="Honey Bee" width="340">
 </p>
 
 <h1 align="center">Honey - Your pocket AI that actually gets things done.</h1>
