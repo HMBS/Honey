@@ -250,62 +250,6 @@ generated device key is accepted. `/health` reports `consentTrustMode` and
 the number of pinned keys. In both modes the nonce store is in-memory, so a
 process restart clears the replay window  -  the short 5-minute TTL bounds that.
 
-#### Deploy to Render
-
-The Render-ready source is in `tools/stripe-test-server/` and includes
-`render.yaml`. Push that folder to your own repository, then in Render choose
-**New → Blueprint** and connect it.
-
-Render then uses:
-
-- Build command: `npm ci`
-- Start command: `npm start`
-- Health check: `/health`
-- Environment: `HOST=0.0.0.0`, `STORE_URL=https://shop.example.com`
-- Secret environment variables: `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`
-- Node: `22.16.0`
-
-Enter the Stripe **test-mode** keys when Render prompts for the secret values.
-Do not commit `.env` or put the secret key in `render.yaml`.
-
-After the deploy finishes, the backend is:
-
-```text
-https://<service-name>.onrender.com
-```
-
-The app ships with **no built-in backend URL**. Set the deployed URL as the
-**Stripe test backend URL** in
-**Settings → Shop → Shop connections**, then tap **Test**. The app will show
-`Stripe test backend · ok` when `/health` is reachable.
-
-Gradle can bake an initial value for local development:
-
-```bash
-./gradlew :app:assembleDebug -PSTRIPE_BACKEND_URL=http://10.0.2.2:4242
-```
-
-Saved Settings values take precedence over the build-time default.
-
-Health check and a manual intent:
-
-```bash
-curl https://your-service.onrender.com/health
-
-curl -X POST https://your-service.onrender.com/create-payment-intent \
-  -H 'content-type: application/json' \
-  -d '{"items":[{"id":"cof-yir-250","quantity":1}],"ageVerified":false}'
-```
-
-Use Stripe's test cards in PaymentSheet (see
-[Stripe testing](https://docs.stripe.com/testing)):
-
-| Card | Behaviour |
-| --- | --- |
-| `4242 4242 4242 4242` | Succeeds (any future expiry, any CVC) |
-| `4000 0000 0000 0002` | Declined |
-| `4000 0025 0000 3155` | Requires 3D Secure authentication |
-
 `.env` is gitignored. Never put `sk_test_…` in the app, a Gradle property, or a
 commit. The backend's `/health` endpoint reports whether keys are configured but
 never returns them.
