@@ -549,6 +549,14 @@ Live provider calls require your own API keys, which are entered in the app and 
 - Document attachments are converted to text on device. Only PDFs and text-based files are accepted (no Word, Excel or PowerPoint), scanned PDFs need OCR first, and long documents are trimmed to 30,000 characters before sending.
 - The Shop's Stripe checkout needs `tools/stripe-test-server` running on the host. Without it, the basket shows a connection error. Only test keys are accepted; there is no live payment path.
 
+
+
+## Screenshots
+
+| Home | Voice | Wallet | Settings |
+|------|-------|--------|----------|
+| ![Home](store/assets/shot-home.webp) | ![Voice](store/assets/shot-voice.webp) | ![Wallet](store/assets/shot-wallet.webp) | ![Settings](store/assets/shot-settings.webp) |
+
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE). Third-party components and asset
