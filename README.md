@@ -1,7 +1,7 @@
 
 
 <p align="center">
-  <img src="store/assets/bee-mark.webp" alt="Honey Bee" width="120">
+  <img src="store/assets/bee-mark.png" alt="Honey Bee" width="120">
 </p>
 
 Verified on the test emulator (Android 15): SQLCipher database opening, the three-tab shell,
