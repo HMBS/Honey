@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Honey</string>
+    <string name="app_tagline">Your AI shopping assistant</string>
+    <string name="permission_microphone_rationale">Microphone access is required for voice input and hands-free conversations.</string>
+</resources>
