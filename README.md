@@ -518,3 +518,16 @@ licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Only Stripe **test** keys are supported. Never commit `.env`, keystores, device
   flash dumps, or personal deployment hostnames.
 
+## Buy me a coffee
+
+Honey is built and maintained in spare time, with provider keys, test devices and
+Stripe test runs paid for out of pocket. If it saves you some, you can buy me a
+coffee:
+
+<p align="center">
+  <a href="https://buymeacoffee.com/honeyapp">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
+         alt="Buy Me A Coffee" width="200">
+  </a>
+</p>
+
