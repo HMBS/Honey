@@ -259,54 +259,6 @@ models) and `ui/shop/` (chat screen, local assistant, product cards, basket,
 receipt and view model). The Stripe backend lives in
 `tools/stripe-test-server/`.
 
-
-## x402 agent payments
-
-x402 is a separate USDC rail on top of the existing EUR wallet. It is not a
-card, a bank transfer, or a stored balance.
-
-- **Wallet -> X402** is the third payment-method row, after cards and bank. The
-  row opens a sheet with the live/off status, monthly allowance, per-task cap,
-  asset and network, the recovered signer, the auto-approve switch, recent agent
-  payments, and `Revoke allowance`. Toggles apply immediately; there is no save
-  button.
-- **EIP-3009 only.** The payer signs `TransferWithAuthorization`; the facilitator
-  submits the transfer and pays gas. The payer needs no ETH. Before signing,
-  the client reads `DOMAIN_SEPARATOR()` from the USDC contract and verifies the
-  computed domain; a mismatch stops the payment before a signature is requested.
-- **Signer truth.** `authorization.from` is the address recovered from the
-  signature, never `eth_accounts[0]`. If the wallet signs with another account,
-  the client rebuilds for the recovered address and retries, bounded to three
-  attempts, then persists the recovered signer.
-- **In chat.** A request such as `premium data` negotiates a live HTTP 402
-  resource. Under the auto-approve threshold it settles without a tap and adds a
-  receipt such as `0.001 USDC paid · x402.quicknode.com`. Above the per-task cap
-  it inserts a consent card with `Approve once` and `Raise cap`.
-- **Ledger.** Every settlement writes an `X402Payment` row into Wallet -> Recent
-  activity and adds its euro-equivalent to the monthly wallet summary and its
-  USDC amount to the x402 allowance counter.
-- **No key in the app.** `X402Signer` is the wallet boundary. The release build
-  contains no key path. The debug build accepts a test key through an adb launch
-  extra (`--es x402_key 0x...`) and keeps it in memory only for settlement
-  testing. Never use a key that controls mainnet funds.
-- **Demo resource.** The in-app demo targets the public Quicknode Base Sepolia
-  x402 endpoint and selects the 0.001 USDC exact/EIP-3009 option. The controlled
-  merchant proof uses `tools/x402_resource_server.py` and the public
-  `https://x402.org/facilitator`.
-- **Evidence.** Real transaction hashes, balance deltas, replay and tamper
-  results are recorded in `docs/x402-settlement.md`.
-
-### x402 files
-
-- `data/x402/X402Crypto.kt`: EIP-712 domain, digest, signing and recovery
-- `data/x402/X402Client.kt`: 402 challenge parsing, requirement selection,
-  payment-signature retry, `PAYMENT-RESPONSE` parsing and error mapping
-- `data/x402/X402Service.kt`: quote, settle, ledger write and revoke
-- `domain/model/X402.kt`: allowance, charge and payment models
-- `ui/wallet/X402Sheet.kt`: Wallet detail sheet
-- `ui/chat/X402Card.kt`: receipt, consent and failure cards
-- `tools/x402_resource_server.py`: local 402 source used for the controlled proof
-
 ## Requirements
 
 - Android 8.0 (API 26) or newer
