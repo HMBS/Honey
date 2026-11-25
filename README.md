@@ -4,7 +4,7 @@
   <img src="store/assets/bee-mark.png" alt="Honey Bee" width="240">
 </p>
 
-<h1 align="left">Your pocket AI that actually gets things done.</h1>
+<h1 align="left">Honey - Your pocket AI that actually gets things done.</h1>
 
 Verified on the test emulator (Android 15): SQLCipher database opening, the three-tab shell,
 conversation streaming against a local OpenAI-compatible mock (SSE, Markdown, code blocks, stop/retry),
