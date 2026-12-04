@@ -32,8 +32,9 @@ database are excluded from extraction rules in any case.
 - **x402 demo payments** are signed locally and broadcast to the configured
   facilitator/network. The private key never leaves the device and is kept in
   memory only by the debug signer.
-- **Speech** goes to the speech provider you select (Android's on-device
-  recognizer by default, or OpenAI/Deepgram if you add a key and choose them).
+- **Speech** goes to the speech provider you select (Android's built-in
+  recognizer — on-device when the language pack is available, otherwise the
+  device's speech service — or OpenAI/Deepgram if you add a key and choose them).
 
 There is no analytics SDK, advertising SDK, crash reporter, or account system in
 this repository.

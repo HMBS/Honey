@@ -40,6 +40,11 @@ class SpeechRecognizerManager(private val context: Context) {
     private var stopped = true
     private var segmentedSession = false
     private var finalEmitted = false
+    private var usingOnDevice = false
+    // Remembered for this manager's lifetime so a missing on-device language pack
+    // is not retried (and rejected) on every dictation turn.
+    private var onDeviceUnavailableFor: String? = null
+    private var languageFallbackTried = false
     private val forceStop = Runnable {
         if (!finalEmitted && !stopped) stop()
     }
@@ -61,25 +66,13 @@ class SpeechRecognizerManager(private val context: Context) {
         main.post {
             stopped = false
             finalEmitted = false
+            languageFallbackTried = false
             // Android 13+ can keep one recognition session open across pauses. Without it
             // the system recognizer ends after each silence timeout and every restart plays
             // its start cue, which is heard as a repeating beep while the user is idle.
             segmentedSession = continuous && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             ensureRecognizer()
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, this@SpeechRecognizerManager.language)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-                if (continuous) {
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, COMPLETE_SILENCE_MS)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, POSSIBLY_COMPLETE_SILENCE_MS)
-                    if (segmentedSession) {
-                        putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, true)
-                    }
-                }
-            }
+            val intent = recognitionIntent()
             runCatching { recognizer?.startListening(intent) }
                 .onFailure { _events.tryEmit(SpeechEvent.Error(it.message ?: "Speech recognition is unavailable.")) }
         }
@@ -113,19 +106,63 @@ class SpeechRecognizerManager(private val context: Context) {
         }
     }
 
+    private fun recognitionIntent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+        if (continuous) {
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, COMPLETE_SILENCE_MS)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, POSSIBLY_COMPLETE_SILENCE_MS)
+            if (segmentedSession) {
+                putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, true)
+            }
+        }
+    }
+
     private fun ensureRecognizer() {
         if (recognizer != null) return
-        recognizer = if (preferOnDeviceRecognizer()) {
+        usingOnDevice = preferOnDeviceRecognizer() && onDeviceUnavailableFor != language
+        recognizer = if (usingOnDevice) {
             runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }
-                .getOrElse { SpeechRecognizer.createSpeechRecognizer(context) }
+                .getOrElse {
+                    usingOnDevice = false
+                    SpeechRecognizer.createSpeechRecognizer(context)
+                }
         } else {
             SpeechRecognizer.createSpeechRecognizer(context)
         }.also { it.setRecognitionListener(listener) }
     }
 
+    /**
+     * The on-device recognizer can be installed while still lacking the model for the
+     * requested language (Google reports this as error 13, LANGUAGE_PACK_ERROR). Retry
+     * once with the regular device recognizer instead of failing the whole turn.
+     */
+    private fun fallBackToSystemRecognizer() {
+        onDeviceUnavailableFor = language
+        runCatching { recognizer?.cancel() }
+        runCatching { recognizer?.destroy() }
+        recognizer = null
+        usingOnDevice = false
+        // The fallback service may not implement Android 13 segmented sessions.
+        segmentedSession = false
+        ensureRecognizer()
+        _events.tryEmit(
+            SpeechEvent.Error("On-device speech for $language isn't installed. Using the device's speech service."),
+        )
+        runCatching { recognizer?.startListening(recognitionIntent()) }
+            .onFailure { _events.tryEmit(SpeechEvent.Error(it.message ?: "Speech recognition is unavailable.")) }
+    }
+
     private fun preferOnDeviceRecognizer(): Boolean =
         onDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+
+    private fun isLanguageError(error: Int): Boolean =
+        error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+            error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
 
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
@@ -162,6 +199,13 @@ class SpeechRecognizerManager(private val context: Context) {
             if (continuous && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
                 return
             }
+            if (isLanguageError(error)) {
+                if (usingOnDevice && !languageFallbackTried) {
+                    languageFallbackTried = true
+                    fallBackToSystemRecognizer()
+                    return
+                }
+            }
             val message = when (error) {
                 SpeechRecognizer.ERROR_AUDIO -> "Audio recording error."
                 SpeechRecognizer.ERROR_CLIENT -> "Speech recognizer client error."
@@ -172,6 +216,9 @@ class SpeechRecognizerManager(private val context: Context) {
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognizer is busy."
                 SpeechRecognizer.ERROR_SERVER -> "Speech service error."
                 SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech detected."
+                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "Speech recognition doesn't support $language."
+                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+                    "The $language speech language pack isn't installed. Download it in the Google app's offline speech settings."
                 else -> "Speech recognition error ($error)."
             }
             _events.tryEmit(SpeechEvent.Error(message))
