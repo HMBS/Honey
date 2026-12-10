@@ -75,7 +75,7 @@ import kotlinx.coroutines.delay
 /** Shared bottom-sheet shell: big title, muted subtitle, then scrollable content. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSheet(
+internal fun SettingsSheet(
     title: String,
     subtitle: String,
     onDismiss: () -> Unit,
@@ -809,7 +809,7 @@ fun AboutSheet(
 }
 
 @Composable
-private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(17.dp))
@@ -829,7 +829,7 @@ private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
@@ -839,7 +839,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun ToggleRow(
+internal fun ToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,

@@ -31,6 +31,7 @@ Not verified in the development environment:
 - **Provider switching in place**  -  change provider or model without clearing the current thread.
 - **Markdown rendering**  -  headings, lists, quotes, links, inline code, fenced code blocks, and lightweight syntax highlighting. Code blocks can be copied with one tap.
 - **Per-thread settings**  -  system prompt, temperature, and max output tokens.
+- **Personal agent**  -  an editable `soul.md` persona (tone, relationship, boundaries), your name and the agent's name, plus a memory list of facts and preferences. Soul and memory can be toggled independently and are injected into the system prompt of every request, so edits apply to existing conversations too.
 - **Two-state composer**  -  a single pill with attach, dictation and a honey action button that switches from voice mode to Send as soon as the field has text. Voice mode shrinks the pill and moves to separate mute and close circles for the hands-free loop.
 - **Document attachments**  -  attach a PDF or text-based file from the composer; the extracted text is sent with the prompt and shown as a chip in the conversation. Scanned PDFs without a text layer are rejected with a clear message.
 - **Token-aware history**  -  approximate token accounting prunes old turns and truncates oversized messages before each request.
@@ -399,16 +400,18 @@ app/src/main/java/com/aichat/app/
 
 1. `ChatViewModel` inserts the user message and builds the retained history.
 2. `StreamMessageUseCase` appends any attachment text to its user turn, so token budgeting includes the document.
-3. `ContextPruner` reserves room for the system prompt and output tokens.
-4. `ProviderClientFactory` selects the provider implementation.
-5. The client streams deltas into the ViewModel, which updates the UI and persists the final message.
-6. In voice mode, the completed response is spoken and listening resumes. The
+3. The user's enabled soul and memories are composed into a personal-context block and appended to the system prompt for that request.
+4. `ContextPruner` reserves room for the system prompt and output tokens.
+5. `ProviderClientFactory` selects the provider implementation.
+6. The client streams deltas into the ViewModel, which updates the UI and persists the final message.
+7. In voice mode, the completed response is spoken and listening resumes. The
    system prompt also tells the model the user is speaking, so it never says it
    is reading a text message; if asked, it replies "I can hear you perfectly."
 
 ## Security model
 
 - API keys and OAuth access tokens are stored in AES-256-GCM EncryptedSharedPreferences whose master key lives in the Android Keystore.
+- The user's soul, display names and memories use the same Keystore-backed vault. They are local-only until a chat request sends them to the selected model provider; disabling Soul or Memory stops them from being sent without deleting them.
 - The SQLCipher passphrase is generated on first launch and stored in the same encrypted preference store.
 - The Room database uses SQLCipher 4 with that passphrase. Chat content is never stored in plaintext.
 - Android backup is disabled so the encrypted database is not copied to cloud backups.

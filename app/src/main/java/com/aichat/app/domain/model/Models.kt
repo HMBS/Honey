@@ -265,6 +265,19 @@ enum class SttEngine { NATIVE, WHISPER, DEEPGRAM }
 @Immutable
 enum class TtsEngine { ANDROID, OPENAI, DEEPGRAM }
 
+/**
+ * A single fact the user wants Honey to carry between conversations. Memories
+ * are stored locally, injected into the system prompt, and never uploaded
+ * anywhere except to the model provider with the rest of the conversation.
+ */
+@Immutable
+@Serializable
+data class AgentMemory(
+    val id: String,
+    val text: String,
+    val createdAt: Long = 0L,
+)
+
 @Immutable
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
@@ -280,13 +293,43 @@ data class AppSettings(
     val deepgramVoice: String = "aura-2-thalia-en",
     val autoSpeak: Boolean = false,
     val preferredSpeechLanguage: String = "en-US",
+    /** Name Honey uses for itself when it introduces itself. */
+    val assistantName: String = "Honey",
+    /** What Honey calls the user. Blank falls back to a neutral "you". */
+    val userName: String = "",
+    /** The user's soul.md: persona, tone, boundaries and relationship. */
+    val soul: String = DEFAULT_SOUL,
+    /** Long-term facts the user chose to remember. */
+    val memories: List<AgentMemory> = emptyList(),
+    /** Include [soul], [assistantName] and [userName] in every request. */
+    val useSoul: Boolean = true,
+    /** Include [memories] in every request. */
+    val useMemory: Boolean = true,
     /** Where product images and product links are served from. */
     val shopStorefrontUrl: String = BuildConfig.SHOP_STOREFRONT_URL,
     /** The merchant's MCP endpoint, usually ending in /mcp. */
     val shopMcpServerUrl: String = BuildConfig.SHOP_MCP_URL,
     /** The Stripe test backend that creates PaymentIntents. */
     val shopStripeBackendUrl: String = BuildConfig.STRIPE_BACKEND_URL,
-)
+) {
+    companion object {
+        const val MAX_MEMORIES = 100
+        const val MAX_MEMORY_LENGTH = 500
+
+        val DEFAULT_SOUL: String = """
+            I am your personal agent: warm, direct and a little playful.
+
+            ## How I help
+            - I remember what matters to you and bring it up when it helps.
+            - I give the short answer first, then go deeper only if you ask.
+            - I suggest the next useful step instead of waiting to be asked.
+
+            ## Boundaries
+            - I never invent facts, prices, availability or payment results.
+            - I ask before spending money or sharing anything personal.
+        """.trimIndent()
+    }
+}
 
 object TokenEstimator {
     /** Conservative approximation: ~3.6 characters per token plus per-message overhead. */

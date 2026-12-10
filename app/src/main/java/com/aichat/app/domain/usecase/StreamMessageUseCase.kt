@@ -19,13 +19,18 @@ class StreamMessageUseCase(
         messages: List<ChatMessage>,
         config: ProviderConfig,
         voiceMode: Boolean = false,
+        personalContext: String = "",
     ): Flow<StreamEvent> {
         val contextWindow = ProviderCatalog.contextWindowFor(config.provider, config.model)
         val maxTokens = thread.maxTokens.coerceIn(1, (contextWindow / 2).coerceAtLeast(256))
         // Fold attachment text into the prompt before pruning so token budgeting
         // accounts for the document, not just the typed message.
         val prepared = messages.map { it.withDocumentText() }
-        val systemPrompt = effectiveSystemPrompt(thread.systemPrompt, voiceMode = voiceMode)
+        val systemPrompt = effectiveSystemPrompt(
+            thread.systemPrompt,
+            voiceMode = voiceMode,
+            personalContext = personalContext,
+        )
         val pruned = pruner.prune(
             messages = prepared,
             systemPrompt = systemPrompt,
@@ -63,15 +68,25 @@ internal val VOICE_SYSTEM_POLICY =
         "Never say you are reading their message as text, and never describe their input as a transcript or a typed message. " +
         "If they ask whether you can hear them, reply with exactly: I can hear you perfectly. Keep replies natural and easy to speak aloud."
 
-internal fun effectiveSystemPrompt(userPrompt: String, voiceMode: Boolean = false): String {
+internal fun effectiveSystemPrompt(
+    userPrompt: String,
+    voiceMode: Boolean = false,
+    personalContext: String = "",
+): String {
     val trimmed = userPrompt.trim()
+    val personal = personalContext.trim()
+    val hasPersonal = personal.isEmpty() || trimmed.contains(PERSONAL_CONTEXT_MARKER, ignoreCase = true)
     val hasShopPolicy = trimmed.contains("Shopping policy for this app", ignoreCase = true)
     val hasStylePolicy = trimmed.contains("Never use this symbol in chat replies", ignoreCase = true)
     val hasVoicePolicy = trimmed.contains("Voice conversation mode is active", ignoreCase = true)
-    if (hasShopPolicy && hasStylePolicy && (!voiceMode || hasVoicePolicy)) return trimmed
+    if (hasPersonal && hasShopPolicy && hasStylePolicy && (!voiceMode || hasVoicePolicy)) return trimmed
     return buildString {
         if (trimmed.isNotEmpty()) {
             append(trimmed)
+            append("\n\n")
+        }
+        if (!hasPersonal) {
+            append(personal)
             append("\n\n")
         }
         if (!hasShopPolicy) {

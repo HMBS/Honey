@@ -37,7 +37,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val keyStore = KeyStoreManager(appContext)
-    val settings = SettingsRepository(appContext)
+    val settings = SettingsRepository(appContext, keyStore.prefs)
     val wallet = WalletRepository(appContext, keyStore.prefs)
     val database = DatabaseFactory.create(appContext, keyStore)
     val chat = ChatRepository(database)

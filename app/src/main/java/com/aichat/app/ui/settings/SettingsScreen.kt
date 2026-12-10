@@ -23,10 +23,12 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -55,7 +57,7 @@ import com.aichat.app.domain.model.WalletState
 import com.aichat.app.ui.components.IconTile
 import com.aichat.app.ui.security.rememberBiometricAuthenticator
 
-private enum class SettingsSheet { APPEARANCE, VOICE, DATA, ABOUT }
+private enum class SettingsSheet { SOUL, MEMORY, APPEARANCE, VOICE, DATA, ABOUT }
 
 @Composable
 fun SettingsScreen(
@@ -99,7 +101,42 @@ fun SettingsScreen(
         )
         Spacer(Modifier.height(18.dp))
 
-        SectionLabel("Agents")
+        ScreenSectionLabel("Personal agent")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 14.dp),
+        ) {
+            SettingsRow(
+                icon = Icons.Rounded.Psychology,
+                title = "Soul",
+                subtitle = when {
+                    !state.settings.useSoul -> "Off · personality not sent"
+                    state.settings.soul.isBlank() -> "Write a persona for Honey"
+                    else -> "Persona, tone and boundaries"
+                },
+            ) {
+                sheet = SettingsSheet.SOUL
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SettingsRow(
+                icon = Icons.Rounded.Bookmark,
+                title = "Memory",
+                subtitle = when {
+                    !state.settings.useMemory -> "Off · memories kept but not sent"
+                    state.settings.memories.isEmpty() -> "Teach Honey what matters to you"
+                    state.settings.memories.size == 1 -> "1 thing remembered"
+                    else -> "${state.settings.memories.size} things remembered"
+                },
+            ) {
+                sheet = SettingsSheet.MEMORY
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        ScreenSectionLabel("Agents")
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -135,7 +172,7 @@ fun SettingsScreen(
         ModelsSection(state = state, onOpenProvider = onOpenProvider)
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Security")
+        ScreenSectionLabel("Security")
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,7 +210,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel("Preferences")
+        ScreenSectionLabel("Preferences")
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -199,6 +236,16 @@ fun SettingsScreen(
     }
 
     when (sheet) {
+        SettingsSheet.SOUL -> SoulSheet(
+            settings = state.settings,
+            onUpdateSettings = onUpdateSettings,
+            onDismiss = { sheet = null },
+        )
+        SettingsSheet.MEMORY -> MemorySheet(
+            settings = state.settings,
+            onUpdateSettings = onUpdateSettings,
+            onDismiss = { sheet = null },
+        )
         SettingsSheet.APPEARANCE -> AppearanceSheet(
             settings = state.settings,
             onUpdateSettings = onUpdateSettings,
@@ -249,7 +296,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun ScreenSectionLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,

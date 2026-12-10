@@ -3,6 +3,8 @@ package com.aichat.app.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.aichat.app.core.security.EncryptedPrefs
+import com.aichat.app.domain.model.AgentMemory
 import com.aichat.app.domain.model.AppSettings
 import com.aichat.app.domain.model.ProviderConfig
 import com.aichat.app.domain.model.ProviderType
@@ -13,13 +15,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.json.Json
 
 /**
  * Non-secret preferences. API keys and OAuth tokens live in [com.aichat.app.core.security.EncryptedPrefs].
+ *
+ * Soul, names and memories are personal rather than secret, but they are just
+ * as revealing as chat content, so they live in the Keystore-backed vault too.
  */
-class SettingsRepository(context: Context) {
+class SettingsRepository(
+    context: Context,
+    private val securePrefs: EncryptedPrefs,
+) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences("aichat_prefs", Context.MODE_PRIVATE)
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    init {
+        migrateLegacyAgentPrefs()
+    }
 
     private val _settings = MutableStateFlow(readSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -46,6 +61,12 @@ class SettingsRepository(context: Context) {
             putString(KEY_SHOP_MCP, next.shopMcpServerUrl)
             putString(KEY_SHOP_STRIPE, next.shopStripeBackendUrl)
         }
+        securePrefs.setString(KEY_ASSISTANT_NAME, next.assistantName)
+        securePrefs.setString(KEY_USER_NAME, next.userName)
+        securePrefs.setString(KEY_SOUL, next.soul)
+        securePrefs.setString(KEY_MEMORIES, json.encodeToString(next.memories))
+        securePrefs.setString(KEY_USE_SOUL, next.useSoul.toString())
+        securePrefs.setString(KEY_USE_MEMORY, next.useMemory.toString())
     }
 
     fun setActiveProvider(provider: ProviderType) {
@@ -83,6 +104,7 @@ class SettingsRepository(context: Context) {
 
     fun clearAll() {
         prefs.edit { clear() }
+        AGENT_KEYS.forEach(securePrefs::remove)
         _settings.value = readSettings()
         _activeProvider.value = readActiveProvider()
     }
@@ -106,13 +128,48 @@ class SettingsRepository(context: Context) {
             ?: AppSettings().shopMcpServerUrl,
         shopStripeBackendUrl = prefs.getString(KEY_SHOP_STRIPE, null)
             ?: AppSettings().shopStripeBackendUrl,
+        assistantName = securePrefs.getString(KEY_ASSISTANT_NAME)
+            .takeIf { it.isNotBlank() }
+            ?: AppSettings().assistantName,
+        userName = securePrefs.getString(KEY_USER_NAME),
+        soul = if (securePrefs.contains(KEY_SOUL)) {
+            securePrefs.getString(KEY_SOUL)
+        } else {
+            AppSettings.DEFAULT_SOUL
+        },
+        memories = readMemories(),
+        useSoul = securePrefs.getString(KEY_USE_SOUL).toBooleanStrictOrNull() ?: true,
+        useMemory = securePrefs.getString(KEY_USE_MEMORY).toBooleanStrictOrNull() ?: true,
     )
+
+    private fun readMemories(): List<AgentMemory> {
+        val raw = securePrefs.getString(KEY_MEMORIES).ifBlank { return emptyList() }
+        return runCatching { json.decodeFromString<List<AgentMemory>>(raw) }
+            .getOrDefault(emptyList())
+            .mapNotNull { memory ->
+                memory.text.trim().takeIf { it.isNotEmpty() }?.let { memory.copy(text = it) }
+            }
+            .take(AppSettings.MAX_MEMORIES)
+    }
 
     private fun readActiveProvider(): ProviderType =
         enumOr(prefs.getString(KEY_ACTIVE_PROVIDER, null), ProviderType.OPENAI)
 
     private inline fun <reified T : Enum<T>> enumOr(value: String?, fallback: T): T =
         value?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: fallback
+
+    /**
+     * Soul and memory originally lived in the plain preference file. Move any
+     * values written by an older build into the encrypted vault, then erase the
+     * plaintext copies so personal context is never left unencrypted.
+     */
+    private fun migrateLegacyAgentPrefs() {
+        AGENT_KEYS.forEach { key ->
+            val legacy = prefs.all[key]?.toString() ?: return@forEach
+            if (!securePrefs.contains(key)) securePrefs.setString(key, legacy)
+            prefs.edit { remove(key) }
+        }
+    }
 
     private fun baseKey(provider: ProviderType) = "base_${provider.name}"
     private fun modelKey(provider: ProviderType) = "model_${provider.name}"
@@ -145,5 +202,20 @@ class SettingsRepository(context: Context) {
         const val KEY_AZURE_DEPLOYMENT = "azure_deployment"
         const val KEY_AZURE_API_VERSION = "azure_api_version"
         const val KEY_OPENAI_ORG = "openai_org"
+        const val KEY_ASSISTANT_NAME = "agent_assistant_name"
+        const val KEY_USER_NAME = "agent_user_name"
+        const val KEY_SOUL = "agent_soul"
+        const val KEY_MEMORIES = "agent_memories"
+        const val KEY_USE_SOUL = "agent_use_soul"
+        const val KEY_USE_MEMORY = "agent_use_memory"
+
+        private val AGENT_KEYS = listOf(
+            KEY_ASSISTANT_NAME,
+            KEY_USER_NAME,
+            KEY_SOUL,
+            KEY_MEMORIES,
+            KEY_USE_SOUL,
+            KEY_USE_MEMORY,
+        )
     }
 }

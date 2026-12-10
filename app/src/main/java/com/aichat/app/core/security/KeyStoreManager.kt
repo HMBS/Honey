@@ -74,6 +74,8 @@ class EncryptedPrefs(
 
     fun getString(key: String): String = prefs.getString(key, null).orEmpty()
 
+    fun contains(key: String): Boolean = prefs.contains(key)
+
     fun setString(key: String, value: String) {
         prefs.edit { putString(key, value) }
     }

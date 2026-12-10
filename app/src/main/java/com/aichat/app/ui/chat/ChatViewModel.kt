@@ -30,6 +30,7 @@ import com.aichat.app.domain.model.X402Charge
 import com.aichat.app.domain.model.X402_CHARGE_FAILED
 import com.aichat.app.domain.model.X402_CHARGE_PAID
 import com.aichat.app.domain.model.formatUsd
+import com.aichat.app.domain.usecase.personalContextFor
 import com.aichat.app.ui.shop.ShopAssistant
 import com.aichat.app.ui.shop.ShopChatAction
 import com.aichat.app.ui.shop.ShopIntent
@@ -843,7 +844,13 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
         streamJob = viewModelScope.launch {
             var failed = false
             try {
-                container.streamMessage(thread, history, config, voiceMode = _state.value.voiceMode).collect { event ->
+                container.streamMessage(
+                    thread,
+                    history,
+                    config,
+                    voiceMode = _state.value.voiceMode,
+                    personalContext = personalContextFor(settingsRepo.settings.value),
+                ).collect { event ->
                     when (event) {
                         is StreamEvent.Delta -> {
                             content.append(event.text)

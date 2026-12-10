@@ -120,6 +120,7 @@ import com.aichat.app.data.shop.PaymentConsentArtifact
 import com.aichat.app.data.shop.base64Url
 import com.aichat.app.data.shop.canonicalBytes
 import com.aichat.app.data.shop.formatMoney
+import com.aichat.app.domain.model.AppSettings
 import com.aichat.app.domain.model.ChatAttachment
 import com.aichat.app.ui.components.AppBottomSheet
 import com.aichat.app.ui.components.AppSnackbarHost
@@ -620,6 +621,7 @@ private fun ConversationContent(
                     shopError = state.shop.error,
                     onShopRefresh = onShopRefresh,
                     voiceMode = state.voiceMode,
+                    settings = state.settings,
                 )
             }
         } else {
@@ -654,7 +656,22 @@ private fun EmptyConversation(
     shopError: String?,
     onShopRefresh: () -> Unit,
     voiceMode: Boolean,
+    settings: AppSettings,
 ) {
+    val agentName = settings.assistantName.trim().ifBlank { "Honey" }
+    val userName = settings.userName.trim()
+    val greeting = if (userName.isEmpty()) {
+        "Hi there, I'm $agentName,\n" + if (agentName == "Honey") "your helper bee!" else "your personal agent."
+    } else {
+        "Hi $userName, I'm $agentName."
+    }
+    val subtitle = when {
+        settings.useMemory && settings.memories.isNotEmpty() ->
+            "Ask anything. I remember what matters to you."
+        settings.useSoul -> "Ask anything. I follow the personality you gave me."
+        else -> "Ask anything, or search for products."
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -665,7 +682,7 @@ private fun EmptyConversation(
         if (!voiceMode) {
             Spacer(Modifier.height(20.dp))
             Text(
-                "Hi there, I'm Honey,\nyour helper bee!",
+                greeting,
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontSize = 24.sp,
                     lineHeight = 31.sp,
@@ -675,7 +692,7 @@ private fun EmptyConversation(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Ask anything, or search for products.",
+                subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
